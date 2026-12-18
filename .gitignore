@@ -1,11 +1,22 @@
 # environment
 .env
 *.db
-__pycache__/
-.pytest_cache/
-node_modules/
+*.sqlite
+*.sqlite3
 
-# editors
+# python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# node
+node_modules/
+dist/
+.next/
+
+# editors and OS
 .vscode/
 .idea/
 .DS_Store
