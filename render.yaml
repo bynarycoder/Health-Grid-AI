@@ -1,0 +1,13 @@
+# Render blueprint: one web service for the API and the page it serves.
+services:
+  - type: web
+    name: atf-todo-app
+    runtime: python
+    plan: free
+    rootDir: api
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.6"
+    healthCheckPath: /health
