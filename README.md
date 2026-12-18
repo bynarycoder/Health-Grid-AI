@@ -75,7 +75,17 @@ Base `/api/v1`. JSON, camelCase, one error shape:
 | `PATCH` | `/tasks/{id}` | yes | `{ title }` or `{ completed }` |
 | `DELETE` | `/tasks/{id}` | yes | `204` |
 
-## 5. Security decisions worth knowing
+## 5. Design direction
+
+Swiss/functional: warm paper (`#f2efe8`), ink black, hairline rules, one oxblood accent (`#7d1d2b`), monospace for metadata and counts. Deliberate choices, made against the default "modern SaaS" look:
+
+- **No border radius, no gradients, no shadows.** Square controls, 1.5px ink checkboxes drawn in CSS.
+- **The open count is the largest element in each row**, not a coloured pill. A numeral tells you your day faster than a badge does.
+- **Three different words for three different states:** `empty` (never had tasks), `all done` (cleared them), `open` (work outstanding). The old build said "all done" for a list that never had a task.
+- **Skeleton rows while loading**, matching the geometry of the loaded row, so nothing jumps.
+- **Errors say what happened and what to do:** "That did not save. Check your connection and try again."
+
+## 6. Security decisions worth knowing
 
 **Passwords are hashed, never stored.** `pbkdf2_sha256`, 240,000 iterations, unique salt per user. A test reads the database directly and asserts the plaintext password does not appear in it.
 
@@ -89,7 +99,7 @@ Base `/api/v1`. JSON, camelCase, one error shape:
 
 **Every private route is covered by one test** that clears the cookie and asserts `401` across all seven routes.
 
-## 6. ATF requirements, and where each one lives
+## 7. ATF requirements, and where each one lives
 
 | Requirement | Implementation | Test |
 |---|---|---|
@@ -106,7 +116,7 @@ Base `/api/v1`. JSON, camelCase, one error shape:
 | Works on mobile and desktop | mobile-first CSS, no horizontal overflow at 400px | checked in the browser |
 | Public HTTPS deployment | Render | step to do |
 
-## 7. Division of work
+## 8. Division of work
 
 | Person | Owns | Files |
 |---|---|---|
@@ -118,7 +128,7 @@ Base `/api/v1`. JSON, camelCase, one error shape:
 
 The scaffold is Bashir's to rewrite. If he changes every file in `api/` and the contract table above holds, the frontend will not notice.
 
-## 8. Four-day plan
+## 9. Four-day plan
 
 Day 1, today: repository, structure, running application, stack agreed. **Done.**
 
@@ -128,7 +138,7 @@ Day 3: integration, bug fixes, deployment to Render with HTTPS. Run the full che
 
 Day 4: buffer for what day 3 uncovers, README finished, final review with Adam. Nothing new is started on day 4.
 
-## 9. Deployment
+## 10. Deployment
 
 ```bash
 # Render: new Web Service, root directory api/
@@ -142,7 +152,7 @@ Three settings before it goes live:
 2. `DATABASE_URL` pointing at Postgres, or a persistent disk for SQLite. Without this, every restart wipes the data.
 3. No secrets in the repository. Nothing today needs an API key, and it should stay that way.
 
-## 10. Known gaps
+## 11. Known gaps
 
 - Data resets on restart until the database is moved to Postgres or given a disk.
 - No email verification, no password reset, no rate limiting on login. Fine for a warm-up; say so rather than let a reviewer find it.
