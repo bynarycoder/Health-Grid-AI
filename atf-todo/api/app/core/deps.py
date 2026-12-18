@@ -1,11 +1,13 @@
 """Request dependencies: the one place a cookie becomes a user."""
-from fastapi import Cookie, Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 
+from .config import get_settings
 from .db import connect
 
 
-def current_user(session: str | None = Cookie(default=None, alias="hg_session")):
-    """Return the signed-in user, or raise 401. Every private route depends on this."""
+def current_user(request: Request):
+    """Return the signed-in user, or raise 401."""
+    session = request.cookies.get(get_settings().session_cookie)
     if not session:
         raise HTTPException(401, detail={"error": {"code": "not_signed_in", "message": "Sign in to continue."}})
     with connect() as con:

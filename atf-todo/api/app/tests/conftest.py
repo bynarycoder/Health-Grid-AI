@@ -8,10 +8,16 @@ from app.main import app
 @pytest.fixture(autouse=True)
 def fresh_db(tmp_path, monkeypatch):
     db = tmp_path / "test.db"
-    fake = type("S", (), {"db_path": db, "session_days": 7, "session_cookie": "hg_session",
+    fake = type("S", (), {
+        "db_path": db,
+        "session_days": 7,
+        "session_cookie": "hg_session",
+        "cookie_secure": False,
                           "min_password_len": 8, "max_title_len": 120, "max_list_name_len": 60})
     monkeypatch.setattr("app.core.db.get_settings", lambda: fake)
     monkeypatch.setattr("app.features.auth.repository.get_settings", lambda: fake, raising=False)
+    monkeypatch.setattr("app.features.auth.router.get_settings", lambda: fake)
+    monkeypatch.setattr("app.core.deps.get_settings", lambda: fake)
     init_db(db)
     yield db
 

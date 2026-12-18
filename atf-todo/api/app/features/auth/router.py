@@ -1,5 +1,5 @@
 """Auth endpoints. Cookies are set here and nowhere else."""
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from ...core.config import get_settings
 from ...core.deps import current_user
@@ -7,17 +7,17 @@ from .schemas import Credentials, UserOut
 from .service import AuthError, end_session, login, register, start_session
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
-settings = get_settings()
 
 
 def _set_cookie(response: Response, token: str) -> None:
+    settings = get_settings()
     response.set_cookie(
         settings.session_cookie,
         token,
         max_age=settings.session_days * 24 * 3600,
-        httponly=True,          # unreadable from JavaScript: no token theft via XSS
-        samesite="lax",         # blocks CSRF from other sites
-        secure=False,           # set True behind HTTPS in deployment
+        httponly=True,
+        samesite="lax",
+        secure=settings.cookie_secure,
         path="/",
     )
 
@@ -53,8 +53,9 @@ def login_endpoint(body: Credentials, response: Response):
 
 
 @router.post("/logout", status_code=204)
-def logout_endpoint(response: Response, hg_session: str | None = Cookie(default=None)):
-    end_session(hg_session)
+def logout_endpoint(request: Request, response: Response):
+    settings = get_settings()
+    end_session(request.cookies.get(settings.session_cookie))
     response.delete_cookie(settings.session_cookie, path="/")
     return None
 

@@ -57,3 +57,62 @@ def test_password_is_hashed_not_stored(alice, fresh_db):
     assert "correct-horse" not in stored
     assert stored.startswith("pbkdf2_sha256$")
     assert len(stored.split("$")[3]) == 64
+
+
+def test_session_cookie_has_expected_local_security_flags(client):
+    r = client.post(
+        "/api/v1/auth/register",
+        json={"email": "cookie@example.com", "password": "longenough"},
+    )
+    assert r.status_code == 201
+    cookie = r.headers["set-cookie"].lower()
+    assert "httponly" in cookie
+    assert "samesite=lax" in cookie
+    assert "secure" not in cookie
+
+
+def test_secure_cookie_setting_is_applied(client, monkeypatch):
+    from types import SimpleNamespace
+    from app.features.auth import router as auth_router
+
+    settings = SimpleNamespace(
+        session_cookie="hg_session", session_days=7, cookie_secure=True
+    )
+    monkeypatch.setattr(auth_router, "get_settings", lambda: settings)
+    r = client.post(
+        "/api/v1/auth/register",
+        json={"email": "secure@example.com", "password": "longenough"},
+    )
+    assert r.status_code == 201
+    assert "secure" in r.headers["set-cookie"].lower()
+
+
+def test_configured_cookie_name_is_used_for_full_session(client, monkeypatch):
+    from types import SimpleNamespace
+    from app.features.auth import router as auth_router
+    from app.core import deps
+
+    settings = SimpleNamespace(
+        session_cookie="custom_session", session_days=7, cookie_secure=False
+    )
+    monkeypatch.setattr(auth_router, "get_settings", lambda: settings)
+    monkeypatch.setattr(deps, "get_settings", lambda: settings)
+
+    r = client.post(
+        "/api/v1/auth/register",
+        json={"email": "custom@example.com", "password": "longenough"},
+    )
+    assert r.status_code == 201
+    assert "custom_session" in r.cookies
+    assert client.get("/api/v1/auth/me").status_code == 200
+    assert client.post("/api/v1/auth/logout").status_code == 204
+    assert client.get("/api/v1/auth/me").status_code == 401
+
+
+def test_cookie_secure_reads_environment(monkeypatch):
+    from app.core.config import Settings
+
+    monkeypatch.setenv("COOKIE_SECURE", "true")
+    assert Settings().cookie_secure is True
+    monkeypatch.setenv("COOKIE_SECURE", "false")
+    assert Settings().cookie_secure is False
