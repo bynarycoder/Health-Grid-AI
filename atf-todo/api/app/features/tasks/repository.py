@@ -41,7 +41,7 @@ def get_for_user(user_id: int, task_id: int) -> dict | None:
     return dict(row) if row else None
 
 
-def update(task_id: int, *, title: str | None = None, completed: bool | None = None) -> dict | None:
+def update(user_id: int, task_id: int, *, title: str | None = None, completed: bool | None = None) -> dict | None:
     fields, values = [], []
     if title is not None:
         fields.append("title = ?")
@@ -51,17 +51,37 @@ def update(task_id: int, *, title: str | None = None, completed: bool | None = N
         values.append(1 if completed else 0)
     if not fields:
         return None
+
     fields.append("updated_at = ?")
-    values.extend([_now(), task_id])
+    values.extend([_now(), task_id, user_id])
+
     with connect() as con:
-        con.execute(f"UPDATE task SET {', '.join(fields)} WHERE id = ?", values)
-        row = con.execute("SELECT * FROM task WHERE id = ?", (task_id,)).fetchone()
+        con.execute(
+            f"""UPDATE task SET {', '.join(fields)}
+                WHERE id = ? AND EXISTS (
+                    SELECT 1 FROM list
+                    WHERE list.id = task.list_id AND list.user_id = ?
+                )""",
+            values,
+        )
+        row = con.execute(
+            """SELECT task.* FROM task
+               JOIN list ON list.id = task.list_id
+               WHERE task.id = ? AND list.user_id = ?""",
+            (task_id, user_id),
+        ).fetchone()
     return dict(row) if row else None
 
 
-def delete(task_id: int) -> bool:
+def delete(user_id: int, task_id: int) -> bool:
     with connect() as con:
-        cur = con.execute("DELETE FROM task WHERE id = ?", (task_id,))
+        cur = con.execute(
+            """DELETE FROM task WHERE id = ? AND EXISTS (
+                   SELECT 1 FROM list
+                   WHERE list.id = task.list_id AND list.user_id = ?
+               )""",
+            (task_id, user_id),
+        )
     return cur.rowcount > 0
 
 

@@ -47,7 +47,7 @@ def edit_task(user_id: int, task_id: int, *, title: str | None = None, completed
     if title is None and completed is None:
         raise TaskError("nothing_to_update", "Send a title or a completed value.")
     clean = _clean_title(title) if title is not None else None
-    updated = repository.update(task_id, title=clean, completed=completed)
+    updated = repository.update(user_id, task_id, title=clean, completed=completed)
     if updated is None:
         raise TaskError("task_not_found", "No task with that id.", status=404)
     return updated
@@ -55,4 +55,5 @@ def edit_task(user_id: int, task_id: int, *, title: str | None = None, completed
 
 def remove_task(user_id: int, task_id: int) -> None:
     _require_task(user_id, task_id)
-    repository.delete(task_id)
+    if not repository.delete(user_id, task_id):
+        raise TaskError("task_not_found", "No task with that id.", status=404)

@@ -1,5 +1,7 @@
 """The requirement ATF will test: one user cannot reach another user's data."""
 
+from app.features.tasks import repository as task_repository
+
 
 def _setup_alice(alice):
     lst = alice.post("/api/v1/lists", json={"name": "Alice private"}).json()
@@ -53,3 +55,25 @@ def test_signed_out_requests_are_rejected_for_every_private_route(alice):
                          ("delete", f"/api/v1/tasks/{task['id']}")]:
         r = getattr(alice, method)(path, **({"json": {"name": "x"}} if method in {"post", "patch"} else {}))
         assert r.status_code == 401, f"{method} {path} returned {r.status_code}"
+
+def test_repository_rejects_cross_user_task_update(alice, bob):
+    lst, task = _setup_alice(alice)
+    bob_id = bob.get("/api/v1/auth/me").json()["id"]
+
+    result = task_repository.update(bob_id, task["id"], completed=True)
+
+    assert result is None
+    tasks = alice.get(f"/api/v1/lists/{lst['id']}/tasks").json()["items"]
+    assert tasks[0]["completed"] is False
+
+
+def test_repository_rejects_cross_user_task_delete(alice, bob):
+    lst, task = _setup_alice(alice)
+    bob_id = bob.get("/api/v1/auth/me").json()["id"]
+
+    result = task_repository.delete(bob_id, task["id"])
+
+    assert result is False
+    tasks = alice.get(f"/api/v1/lists/{lst['id']}/tasks").json()["items"]
+    assert len(tasks) == 1
+    assert tasks[0]["id"] == task["id"]
